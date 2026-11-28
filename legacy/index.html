@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0f14">
+<title>Movie Vault</title>
+<style>
+:root{
+  --bg:#0d0f14; --card:#171a22; --card2:#1e222c; --line:#2a2f3b;
+  --text:#eef1f6; --mut:#8a93a6; --acc:#ff5a36; --acc2:#ff8a3d; --ok:#3ddc97;
+  --r:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100%}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.muted{color:var(--mut)}
+.ellip{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.grow{flex:1}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+
+/* Header */
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:14px 18px;padding-top:max(14px,env(safe-area-inset-top));background:rgba(13,15,20,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.2px}
+#backBtn{width:40px;height:40px;border-radius:12px;font-size:26px;line-height:1;background:var(--card)}
+#backBtn:hover{background:var(--card2)}
+main{max-width:1100px;margin:0 auto;padding:22px 18px 60px}
+
+/* Choice cards */
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:4vh}
+.choice{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:28px;border-radius:22px;background:linear-gradient(145deg,var(--card2),var(--card));border:1px solid var(--line);transition:transform .15s,border-color .15s}
+.choice:hover,.choice:focus-visible{transform:translateY(-3px);border-color:var(--acc)}
+.choice .ic{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;margin-bottom:8px}
+.choice b{font-size:24px}
+.choice small{color:var(--mut);font-size:15px}
+.tip{margin-top:28px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--mut);font-size:14px}
+
+/* Forms */
+.form{max-width:560px;display:flex;flex-direction:column;gap:20px}
+.form label,.field{display:flex;flex-direction:column;gap:8px;font-weight:600}
+.lbl{font-weight:600}
+input[type=text],.form input:not([type]){padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;outline:none}
+.form input:focus{border-color:var(--acc)}
+.btn{padding:14px 18px;border-radius:12px;font-weight:700;text-align:center}
+.btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+.btn.primary:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:var(--card);border:1px dashed #4a5163}
+.btn.ghost:hover{border-color:var(--acc)}
+.btn.sm{padding:10px 14px;font-size:14px}
+.btn.danger{background:#2a1517;color:#ff7a7a;border:1px solid #4a2226}
+.picked{padding:12px 14px;border-radius:12px;background:var(--card);font-weight:400}
+.badge{background:var(--acc);color:#fff;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700;transition:transform .2s}
+.badge.bump{transform:scale(1.25)}
+.eplist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-weight:400}
+.eplist li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--card)}
+.epn{font-weight:700;color:var(--acc2);min-width:36px}
+.x{width:32px;height:32px;border-radius:8px;color:var(--mut)}
+.x:hover{background:#2a1517;color:#ff7a7a}
+
+/* Grids */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+.card{position:relative;border-radius:var(--r);background:var(--card);border:1px solid var(--line);overflow:hidden;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-3px);border-color:#3a4150}
+.poster{position:relative;display:grid;place-items:center;aspect-ratio:2/3}
+.poster .letter{font-size:64px;font-weight:800;opacity:.9;text-shadow:0 4px 20px rgba(0,0,0,.4)}
+.poster .playic{position:absolute;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.55);font-size:22px;opacity:0;transition:opacity .15s}
+.card:hover .playic{opacity:1}
+.poster .tag{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.prog{position:absolute;left:0;bottom:0;height:4px;background:var(--acc)}
+.meta{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px}
+.meta small{font-size:13px}
+.del{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:10px;background:rgba(0,0,0,.55);opacity:.85}
+.del:hover{background:#7a1d1d}
+.empty{text-align:center;padding:60px 20px;color:var(--mut)}
+.empty .btn{display:inline-block;margin-top:16px}
+
+/* Series detail */
+.shead{display:flex;gap:18px;align-items:flex-end;margin-bottom:22px;flex-wrap:wrap}
+.shead .poster{width:120px;border-radius:14px;flex:none}
+.shead .poster .letter{font-size:44px}
+.shead h2{margin:0 0 4px;font-size:26px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.eps{display:flex;flex-direction:column;gap:8px}
+.ep{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);position:relative;overflow:hidden}
+.ep:hover{border-color:var(--acc)}
+.ep .num{font-weight:800;color:var(--acc2);min-width:42px}
+.ep .pl{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--card2);flex:none}
+.ep .prog{height:3px}
+.ep.last{border-color:var(--acc)}
+
+/* Busy / toast */
+#busy{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.7);display:grid;place-items:center}
+#busy div{display:flex;flex-direction:column;align-items:center;gap:14px;padding:26px 30px;border-radius:16px;background:var(--card);text-align:center;max-width:320px}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);opacity:0;z-index:120;background:#fff;color:#111;padding:10px 18px;border-radius:999px;font-weight:600;transition:.25s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ===== Player ===== */
+body.playing{overflow:hidden}
+#player{position:fixed;inset:0;z-index:50;background:#000;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#tap{position:absolute;inset:0}
+#ui{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#player.ui #ui{opacity:1;visibility:visible}
+#player.locked #ui{display:none}
+.pbar{pointer-events:auto;position:absolute;left:0;right:0;display:flex;gap:8px;align-items:center;padding:14px 16px}
+.pbar.top{top:0;padding-top:max(14px,env(safe-area-inset-top));background:linear-gradient(rgba(0,0,0,.8),transparent)}
+.pbar.bottom{bottom:0;flex-direction:column;align-items:stretch;padding-bottom:max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.85))}
+#pTitle{flex:1;font-weight:700;font-size:17px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pb{height:44px;min-width:44px;padding:0 12px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,.12);font-size:18px;font-weight:600}
+.pb:hover{background:rgba(255,255,255,.22)}
+.pb.txt{font-size:15px}
+#pEps{background:var(--acc)}
+#pCenter{pointer-events:auto;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:78px;height:78px;border-radius:50%;background:rgba(0,0,0,.5);font-size:32px;display:grid;place-items:center}
+.seekrow{display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums;font-size:14px}
+#pSeek{flex:1;-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--acc) var(--p,0%),rgba(255,255,255,.25) var(--p,0%));outline:none;cursor:pointer}
+#pSeek::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:0}
+#pSeek::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:0}
+.btnrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+#pUnlock{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:3;display:none;align-items:center;gap:10px;padding:14px 22px;border-radius:999px;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.25);font-weight:700;overflow:hidden}
+#pUnlock::before{content:"";position:absolute;inset:0;width:0;background:var(--acc);opacity:.55;z-index:-1}
+#pUnlock.holding::before{width:100%;transition:width 1s linear}
+#player.locked.showUnlock #pUnlock{display:flex}
+#pLockIcon{position:absolute;right:16px;top:max(16px,env(safe-area-inset-top));font-size:20px;opacity:0;transition:opacity .3s;pointer-events:none}
+#player.locked.showUnlock #pLockIcon{opacity:.7}
+
+#epPanel{position:absolute;top:0;right:0;bottom:0;z-index:4;width:min(380px,88vw);transform:translateX(105%);transition:transform .25s ease;background:rgba(18,20,27,.94);backdrop-filter:blur(14px);border-left:1px solid var(--line);display:flex;flex-direction:column}
+#epPanel.open{transform:none}
+#epPanel .eh{padding:18px 18px 10px;padding-top:max(18px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between}
+#epPanel h3{margin:0;font-size:18px}
+#epList{overflow:auto;padding:4px 12px 20px;display:flex;flex-direction:column;gap:6px;overscroll-behavior:contain}
+.pe{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:rgba(255,255,255,.05);text-align:left;width:100%}
+.pe:hover{background:rgba(255,255,255,.12)}
+.pe.cur{background:var(--acc);color:#fff}
+.pe.past{opacity:.5}
+.pe .n{font-weight:800;min-width:38px}
+.pe small{display:block;font-size:12px;opacity:.8}
+.sect{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:10px 4px 2px}
+
+#pMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;max-width:min(420px,90vw);padding:24px;border-radius:16px;background:var(--card);text-align:center;display:flex;flex-direction:column;gap:14px}
+@media (max-width:560px){.pb.txt .lbltxt{display:none}}
+</style>
+</head>
+<body>
+
+<header>
+  <button id="backBtn" aria-label="Back" hidden>‹</button>
+  <h1 id="title">Movie Vault</h1>
+</header>
+<main id="app"></main>
+
+<!-- Player -->
+<div id="player" hidden>
+  <video id="vid" playsinline preload="metadata"></video>
+  <div id="tap"></div>
+  <div id="ui">
+    <div class="pbar top">
+      <button class="pb" id="pBack" aria-label="Back">‹</button>
+      <div id="pTitle"></div>
+      <button class="pb txt" id="pLock" title="Lock screen">🔒<span class="lbltxt">Lock</span></button>
+    </div>
+    <button id="pCenter" aria-label="Play/Pause">▶</button>
+    <div class="pbar bottom">
+      <div class="seekrow"><span id="pTime">0:00</span><input type="range" id="pSeek" min="0" max="1000" value="0" step="1"><span id="pDur">0:00</span></div>
+      <div class="btnrow">
+        <button class="pb" id="pPlay" aria-label="Play/Pause">▶</button>
+        <button class="pb txt" id="pBk">⟲ 10</button>
+        <button class="pb txt" id="pFw">10 ⟳</button>
+        <span class="grow"></span>
+        <button class="pb txt" id="pNext">⏭<span class="lbltxt">Next</span></button>
+        <button class="pb txt" id="pEps">☰<span class="lbltxt">Episodes</span></button>
+        <button class="pb" id="pFs" aria-label="Fullscreen">⛶</button>
+      </div>
+    </div>
+  </div>
+  <span id="pLockIcon">🔒</span>
+  <button id="pUnlock">🔓 Hold to unlock</button>
+  <aside id="epPanel">
+    <div class="eh"><h3 id="epHead">Episodes</h3><button class="pb" id="epClose">✕</button></div>
+    <div id="epList"></div>
+  </aside>
+  <div id="pMsg" hidden></div>
+</div>
+
+<div id="busy" hidden><div><span class="spin"></span><span id="busyTxt">Saving…</span></div></div>
+<div id="toast"></div>
+
+<script>
+/* ---------- tiny helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+const natCmp = (a, b) => a.localeCompare(b, undefined, {numeric: true, sensitivity: 'base'});
+const cleanName = n => n.replace(/\.[^.]+$/, '').replace(/[._]+/g, ' ').replace(/\s+/g, ' ').trim();
+const initial = n => (n.trim()[0] || '?').toUpperCase();
+function fmtSize(b){ if(!b) return ''; return b >= 1e9 ? (b/1073741824).toFixed(2)+' GB' : (b/1048576).toFixed(0)+' MB'; }
+function fmtTime(s){ if(!isFinite(s)) return '0:00'; s = Math.floor(s); const h = s/3600|0, m = (s%3600)/60|0, x = s%60;
+  return (h ? h+':'+String(m).padStart(2,'0') : m) + ':' + String(x).padStart(2,'0'); }
+function hue(n){ let h = 0; for(const c of n) h = (h*31 + c.charCodeAt(0)) >>> 0; return h % 360; }
+function posterBg(n){ const h = hue(n); return `background:linear-gradient(135deg,hsl(${h} 55% 34%),hsl(${(h+50)%360} 60% 16%))`; }
+function toast(t){ const el = $('#toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2200); }
+function busy(on, txt){ $('#busy').hidden = !on; if(txt) $('#busyTxt').textContent = txt; }
+
+/* ---------- storage (IndexedDB) ---------- */
+// "items" = movie / series records (small). "files" = a link (file handle) or the video blob itself, by file id.
+let dbp;
+function db(){ return dbp ||= new Promise((res, rej) => {
+  const r = indexedDB.open('movieVault', 1);
+  r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('items', {keyPath: 'id'}); d.createObjectStore('files'); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+}); }
+async function tx(store, mode, fn){
+  const d = await db();
+  return new Promise((res, rej) => {
+    const t = d.transaction(store, mode), req = fn(t.objectStore(store)); let out;
+    if(req) req.onsuccess = () => out = req.result;
+    t.oncomplete = () => res(out); t.onerror = t.onabort = () => rej(t.error);
+  });
+}
+const getAll  = () => tx('items', 'readonly', s => s.getAll());
+const getItem = id => tx('items', 'readonly', s => s.get(id));
+const putItem = it => tx('items', 'readwrite', s => s.put(it));
+const delItem = id => tx('items', 'readwrite', s => s.delete(id));
+const putFile = (id, v) => tx('files', 'readwrite', s => s.put(v, id));
+const getFile = id => tx('files', 'readonly', s => s.get(id));
+const delFile = id => tx('files', 'readwrite', s => s.delete(id));
+
+// Chrome / Edge: store only a *link* to the file on disk (instant, zero copy, any size).
+// Other browsers: the browser keeps its own copy of the file.
+const HAS_FS = 'showOpenFilePicker' in window;
+navigator.storage?.persist?.();
+
+async function pickVideos(multiple){
+  if(HAS_FS){
+    try{
+      const hs = await showOpenFilePicker({multiple, types: [{description: 'Videos',
+        accept: {'video/*': ['.mp4','.mkv','.webm','.mov','.m4v','.avi','.ts','.3gp']}}]});
+      return Promise.all(hs.map(async h => { const f = await h.getFile();
+        return {name: f.name, size: f.size, src: {kind: 'handle', handle: h}}; }));
+    }catch(e){ if(e.name === 'AbortError') return []; throw e; }
+  }
+  return new Promise(res => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'video/*,.mkv'; i.multiple = multiple;
+    i.onchange = () => res([...i.files].map(f => ({name: f.name, size: f.size, src: {kind: 'blob', blob: f}})));
+    i.oncancel = () => res([]);
+    i.click();
+  });
+}
+
+async function openFile(fileId){
+  const rec = await getFile(fileId);
+  if(!rec) throw Object.assign(new Error('Video not found in the vault.'), {name: 'NotFoundError'});
+  if(rec.kind === 'blob') return rec.blob;
+  const h = rec.handle;
+  if(await h.queryPermission({mode: 'read'}) !== 'granted'){
+    if(await h.requestPermission({mode: 'read'}) !== 'granted')
+      throw Object.assign(new Error('Permission needed'), {name: 'NotAllowedError'});
+  }
+  return h.getFile();
+}
+
+/* ---------- watch progress ---------- */
+const getPos = fid => { try{ return JSON.parse(localStorage.getItem('pos:'+fid)); }catch{ return null; } };
+const setPos = (fid, t, d) => localStorage.setItem('pos:'+fid, JSON.stringify({t, d}));
+const pct = fid => { const p = getPos(fid); return p && p.d ? Math.min(100, p.t/p.d*100) : 0; };
+
+/* ---------- header / routing ---------- */
+let parentHash = null, rt = 0;
+function setHeader(t, parent){ $('#title').textContent = t; parentHash = parent; $('#backBtn').hidden = parent == null; document.title = t === 'Movie Vault' ? t : t + ' · Movie Vault'; }
+$('#backBtn').onclick = () => location.replace(parentHash || '#/');
+const app = $('#app');
+
+function route(){
+  const tok = ++rt;
+  const [a, b, c] = location.hash.slice(2).split('/').filter(Boolean);
+  if(a !== 'play') closePlayer();
+  window.scrollTo(0, 0);
+  if(!a) return vHome();
+  if(a === 'add' && !b) return vAdd();
+  if(a === 'add' && b === 'movie') return vAddMovie();
+  if(a === 'add' && b === 'series') return vSeriesEdit(c, tok);
+  if(a === 'see' && !b) return vSee();
+  if(a === 'see' && b === 'movies') return vMovies(tok);
+  if(a === 'see' && b === 'series') return vSeriesList(tok);
+  if(a === 'series') return vSeries(b, tok);
+  if(a === 'play') return openPlayer(b, +c || 0);
+  vHome();
+}
+window.addEventListener('hashchange', route);
+
+/* ---------- views ---------- */
+const choice = (href, ic, label, sub) => `<a class="choice" href="${href}"><span class="ic">${ic}</span><b>${label}</b><small>${sub}</small></a>`;
+
+function vHome(){
+  setHeader('Movie Vault', null);
+  app.innerHTML = `<div class="choices">
+    ${choice('#/add', '＋', 'Add', 'Add a movie or web series')}
+    ${choice('#/see', '▶', 'See', 'Watch your movies & web series')}
+  </div>
+  ${HAS_FS ? '' : `<div class="tip">ℹ️ This browser saves its own copy of each video, so adding a big file can take a while.
+    For instant adding of large (6&nbsp;GB) files, open this page in <b>Chrome</b> or <b>Edge</b> on a computer.</div>`}`;
+}
+function vAdd(){
+  setHeader('Add', '#/');
+  app.innerHTML = `<div class="choices">${choice('#/add/movie', '🎬', 'Add Movie', 'Name + one video file')}${choice('#/add/series', '📺', 'Add Web Series', 'Name + episodes')}</div>`;
+}
+function vSee(){
+  setHeader('See', '#/');
+  app.innerHTML = `<div class="choices">${choice('#/see/movies', '🎬', 'See Movies', 'All your movies')}${choice('#/see/series', '📺', 'See Web Series', 'All your web series')}</div>`;
+}
+function empty(msg, href, btn){
+  app.innerHTML = `<div class="empty"><div style="font-size:48px">🍿</div><p>${msg}</p><a class="btn primary" href="${href}">${btn}</a></div>`;
+}
+
+function vAddMovie(){
+  setHeader('Add Movie', '#/add');
+  let picked = null;
+  app.innerHTML = `<form class="form" id="f">
+    <label>Movie name<input id="nm" placeholder="e.g. The Long Road" autocomplete="off" required></label>
+    <div class="field"><span class="lbl">Movie file</span>
+      <button type="button" class="btn ghost" id="pick">📁 Choose movie from device</button>
+      <div id="picked" class="picked muted">No file chosen</div></div>
+    <button class="btn primary" id="save" disabled>Save Movie</button>
+  </form>`;
+  $('#pick').onclick = async () => {
+    const r = await pickVideos(false); if(!r.length) return;
+    picked = r[0];
+    $('#picked').innerHTML = `🎞️ ${esc(picked.name)} <span class="muted">· ${fmtSize(picked.size)}</span>`;
+    $('#picked').classList.remove('muted');
+    if(!$('#nm').value.trim()) $('#nm').value = cleanName(picked.name);
+    $('#save').disabled = false;
+  };
+  $('#f').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('#nm').value.trim(); if(!name || !picked) return;
+    busy(true, picked.src.kind === 'blob' ? 'Saving movie… large files can take a minute.' : 'Saving…');
+    try{
+      const fid = uid();
+      await putFile(fid, picked.src);
+      await putItem({id: uid(), type: 'movie', name, created: Date.now(), file: {id: fid, name: picked.name, size: picked.size}});
+      toast('Movie added ✓'); location.replace('#/see/movies');
+    }catch(err){ alert('Could not save: ' + (err.name === 'QuotaExceededError' ? 'not enough storage space on this device.' : err.message)); }
+    finally{ busy(false); }
+  };
+}
+
+async function vSeriesEdit(id, tok){
+  const existing = id ? await getItem(id) : null;
+  if(tok !== rt) return;
+  setHeader(existing ? 'Edit Web Series' : 'Add Web Series', existing ? '#/series/' + id : '#/add');
+  let eps = existing ? existing.episodes.map(e => ({...e, saved: true})) : [];
+  const removed = [];
+  app.innerHTML = `<form class="form" id="f">
+    <label>Web series name<input id="nm" value="${esc(existing?.name || '')}" placeholder="e.g. City of Night" autocomplete="off" required></label>
+    <div class="field">
+      <div class="row between"><span class="lbl">Episodes</span><span class="badge" id="cnt">0 episodes</span></div>
+      <button type="button" class="btn ghost" id="pick">＋ Add Episodes</button>
+      <ol id="eplist" class="eplist"></ol>
+    </div>
+    <button class="btn primary" id="save">Save Web Series</button>
+  </form>`;
+  const draw = bump => {
+    const c = $('#cnt'); c.textContent = eps.length + (eps.length === 1 ? ' episode' : ' episodes');
+    if(bump){ c.classList.add('bump'); setTimeout(() => c.classList.remove('bump'), 200); }
+    $('#eplist').innerHTML = eps.map((e, i) => `<li><span class="epn">E${i+1}</span><span class="grow ellip">${esc(e.name)}</span>
+      <small class="muted">${fmtSize(e.size)}</small><button type="button" class="x" data-i="${i}" title="Remove">✕</button></li>`).join('');
+    $('#save').disabled = !eps.length;
+  };
+  draw();
+  $('#eplist').onclick = e => { const b = e.target.closest('.x'); if(!b) return;
+    const [r] = eps.splice(+b.dataset.i, 1); if(r.saved) removed.push(r); draw(true); };
+  $('#pick').onclick = async () => {
+    const r = await pickVideos(true); if(!r.length) return;
+    r.sort((a, b) => natCmp(a.name, b.name));
+    eps.push(...r.map(p => ({name: cleanName(p.name), size: p.size, src: p.src})));
+    draw(true);
+  };
+  $('#f').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('#nm').value.trim(); if(!name || !eps.length) return;
+    const fresh = eps.filter(x => !x.saved);
+    const copying = fresh.some(x => x.src.kind === 'blob');
+    busy(true, 'Saving…');
+    try{
+      let n = 0;
+      for(const ep of fresh){
+        n++; if(copying) $('#busyTxt').textContent = `Saving episode ${n} of ${fresh.length}… large files can take a minute.`;
+        ep.id = uid(); await putFile(ep.id, ep.src); ep.saved = true;
+      }
+      for(const r of removed) await delFile(r.id);
+      const sid = existing?.id || uid();
+      await putItem({id: sid, type: 'series', name, created: existing?.created || Date.now(),
+        episodes: eps.map(x => ({id: x.id, name: x.name, size: x.size}))});
+      toast(existing ? 'Web series updated ✓' : 'Web series added ✓');
+      location.replace('#/series/' + sid);
+    }catch(err){ alert('Could not save: ' + (err.name === 'QuotaExceededError' ? 'not enough storage space on this device.' : err.message)); }
+    finally{ busy(false); }
+  };
+}
+
+async function vMovies(tok){
+  setHeader('Movies', '#/see');
+  const items = (await getAll()).filter(i => i.type === 'movie').sort((a, b) => b.created - a.created);
+  if(tok !== rt) return;
+  if(!items.length) return empty('No movies yet.', '#/add/movie', '＋ Add a movie');
+  app.innerHTML = `<div class="grid">${items.map(m => { const p = pct(m.file.id); return `
+    <div class="card">
+      <a class="poster" href="#/play/${m.id}/0" style="${posterBg(m.name)}"><span class="letter">${esc(initial(m.name))}</span>
+        <span class="playic">▶</span>${p ? `<i class="prog" style="width:${p}%"></i>` : ''}</a>
+      <a class="meta" href="#/play/${m.id}/0"><b class="ellip">${esc(m.name)}</b><small class="muted">${fmtSize(m.file.size)}</small></a>
+      <button class="del" data-del="${m.id}" title="Delete">🗑</button>
+    </div>`; }).join('')}</div>`;
+  app.querySelector('.grid').onclick = async e => {
+    const d = e.target.closest('[data-del]'); if(!d) return;
+    const it = items.find(x => x.id === d.dataset.del);
+    if(!confirm(`Delete "${it.name}" from the vault?\n(The file on your device is not deleted.)`)) return;
+    await delFile(it.file.id); await delItem(it.id); localStorage.removeItem('pos:' + it.file.id);
+    toast('Deleted'); route();
+  };
+}
+
+async function vSeriesList(tok){
+  setHeader('Web Series', '#/see');
+  const items = (await getAll()).filter(i => i.type === 'series').sort((a, b) => b.created - a.created);
+  if(tok !== rt) return;
+  if(!items.length) return empty('No web series yet.', '#/add/series', '＋ Add a web series');
+  app.innerHTML = `<div class="grid">${items.map(s => `
+    <a class="card" href="#/series/${s.id}">
+      <span class="poster" style="${posterBg(s.name)}"><span class="tag">${s.episodes.length} EP</span><span class="letter">${esc(initial(s.name))}</span><span class="playic">▶</span></span>
+      <span class="meta"><b class="ellip">${esc(s.name)}</b><small class="muted">${s.episodes.length} episode${s.episodes.length === 1 ? '' : 's'}</small></span>
+    </a>`).join('')}</div>`;
+}
+
+async function vSeries(id, tok){
+  const s = await getItem(id);
+  if(tok !== rt) return;
+  if(!s) return location.replace('#/see/series');
+  setHeader(s.name, '#/see/series');
+  const last = +(localStorage.getItem('last:' + s.id) ?? -1);
+  const cont = last >= 0 && last < s.episodes.length ? last : 0;
+  app.innerHTML = `
+    <div class="shead">
+      <span class="poster" style="${posterBg(s.name)}"><span class="letter">${esc(initial(s.name))}</span></span>
+      <div><h2>${esc(s.name)}</h2><div class="muted">${s.episodes.length} episodes</div>
+        <div class="actions">
+          <a class="btn primary sm" href="#/play/${s.id}/${cont}">▶ ${last >= 0 ? 'Continue E' + (cont + 1) : 'Play E1'}</a>
+          <a class="btn ghost sm" href="#/add/series/${s.id}">✎ Edit / Add episodes</a>
+          <button class="btn danger sm" id="delS">🗑 Delete</button>
+        </div></div>
+    </div>
+    <div class="eps">${s.episodes.map((e, i) => { const p = pct(e.id); return `
+      <a class="ep ${i === last ? 'last' : ''}" href="#/play/${s.id}/${i}">
+        <span class="num">E${i+1}</span><span class="grow ellip">${esc(e.name)}</span>
+        <small class="muted">${fmtSize(e.size)}</small><span class="pl">▶</span>
+        ${p ? `<i class="prog" style="width:${p}%"></i>` : ''}
+      </a>`; }).join('')}</div>`;
+  $('#delS').onclick = async () => {
+    if(!confirm(`Delete "${s.name}" and all its episodes from the vault?\n(Files on your device are not deleted.)`)) return;
+    for(const e of s.episodes){ await delFile(e.id); localStorage.removeItem('pos:' + e.id); }
+    await delItem(s.id); localStorage.removeItem('last:' + s.id);
+    toast('Deleted'); location.replace('#/see/series');
+  };
+}
+
+/* ---------- player ---------- */
+const player = $('#player'), vid = $('#vid'), seek = $('#pSeek');
+const P = {item: null, list: [], idx: 0, url: null, locked: false, hideT: 0, unlockT: 0, holdT: 0, lastSave: 0, dragging: false, loadId: 0};
+
+async function openPlayer(id, idx){
+  const item = await getItem(id);
+  if(!item){ location.replace('#/'); return; }
+  if(!player.hidden) savePos();
+  const list = item.type === 'movie' ? [{id: item.file.id, name: item.name}] : item.episodes;
+  idx = Math.max(0, Math.min(idx, list.length - 1));
+  Object.assign(P, {item, list, idx});
+  player.hidden = false; document.body.classList.add('playing');
+  const series = item.type === 'series';
+  $('#pTitle').textContent = series ? `${item.name} · E${idx+1} ${list[idx].name}` : item.name;
+  $('#pEps').hidden = !series;
+  $('#pNext').hidden = !series || idx >= list.length - 1;
+  if(series) localStorage.setItem('last:' + item.id, idx);
+  closeEp(); drawEpPanel();
+  await loadSrc();
+}
+
+async function loadSrc(){
+  const myLoad = ++P.loadId;
+  $('#pMsg').hidden = true;
+  const ep = P.list[P.idx];
+  try{
+    const f = await openFile(ep.id);
+    if(myLoad !== P.loadId) return;
+    const old = P.url;
+    P.url = URL.createObjectURL(f);      // streams from disk; nothing is loaded into memory
+    vid.src = P.url;
+    if(old) URL.revokeObjectURL(old);
+    const s = getPos(ep.id);
+    vid.addEventListener('loadedmetadata', () => {
+      if(s && s.t > 10 && s.t < vid.duration - 20) vid.currentTime = s.t;
+    }, {once: true});
+    vid.play().catch(() => {});
+    showUI();
+  }catch(err){ if(myLoad === P.loadId) showMsg(err); }
+}
+
+function showMsg(err){
+  const m = $('#pMsg'); m.hidden = false; showUI();
+  if(err.name === 'NotAllowedError' || err.name === 'SecurityError'){
+    m.innerHTML = `<div style="font-size:36px">🔐</div><div>The browser needs your OK to open this video file.</div>
+      <button class="btn primary" id="allow">Allow & Play</button>`;
+    $('#allow').onclick = loadSrc;
+  }else if(err.name === 'NotFoundError'){
+    m.innerHTML = `<div style="font-size:36px">📁</div><div>The video file couldn't be found. It may have been moved, renamed or deleted.
+      Remove it and add it again.</div><button class="btn ghost" id="mBack">Go back</button>`;
+    $('#mBack').onclick = exitPlayer;
+  }else{
+    m.innerHTML = `<div style="font-size:36px">⚠️</div><div>${esc(err.message || 'This video could not be played.')}</div>
+      <button class="btn ghost" id="mBack">Go back</button>`;
+    $('#mBack').onclick = exitPlayer;
+  }
+}
+
+function savePos(){
+  const ep = P.list[P.idx];
+  if(ep && vid.duration && isFinite(vid.duration) && vid.currentTime > 0) setPos(ep.id, vid.currentTime, vid.duration);
+}
+
+function closePlayer(){
+  if(player.hidden) return;
+  savePos(); P.loadId++;
+  vid.pause(); vid.removeAttribute('src'); vid.load();
+  if(P.url){ URL.revokeObjectURL(P.url); P.url = null; }
+  player.hidden = true; document.body.classList.remove('playing');
+  unlock(true); closeEp(); $('#pMsg').hidden = true;
+  if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+function exitPlayer(){
+  location.replace(P.item?.type === 'series' ? '#/series/' + P.item.id : '#/see/movies');
+}
+function goEp(i){ if(P.item && i >= 0 && i < P.list.length) location.replace(`#/play/${P.item.id}/${i}`); }
+
+/* UI visibility */
+function showUI(){
+  if(P.locked) return;
+  player.classList.add('ui'); clearTimeout(P.hideT);
+  if(!vid.paused && !epOpen() && $('#pMsg').hidden) P.hideT = setTimeout(hideUI, 3000);
+}
+function hideUI(){ player.classList.remove('ui'); clearTimeout(P.hideT); }
+$('#tap').addEventListener('click', () => {
+  if(P.locked) return flashUnlock();
+  if(epOpen()) return closeEp();
+  player.classList.contains('ui') ? hideUI() : showUI();
+});
+$('#ui').addEventListener('pointerdown', () => showUI());
+player.addEventListener('contextmenu', e => e.preventDefault());
+
+/* playback controls */
+const togglePlay = () => vid.paused ? vid.play().catch(() => {}) : vid.pause();
+$('#pPlay').onclick = $('#pCenter').onclick = togglePlay;
+$('#pBk').onclick = () => vid.currentTime = Math.max(0, vid.currentTime - 10);
+$('#pFw').onclick = () => vid.currentTime = Math.min(vid.duration || 0, vid.currentTime + 10);
+$('#pNext').onclick = () => goEp(P.idx + 1);
+$('#pBack').onclick = exitPlayer;
+$('#pFs').onclick = () => {
+  if(document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  else if(player.requestFullscreen) player.requestFullscreen().then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+  else vid.webkitEnterFullscreen?.();
+};
+function syncPlayIcons(){ const ic = vid.paused ? '▶' : '❚❚'; $('#pPlay').textContent = ic; $('#pCenter').textContent = ic; }
+vid.addEventListener('play', () => { syncPlayIcons(); showUI(); });
+vid.addEventListener('pause', () => { syncPlayIcons(); savePos(); showUI(); });
+vid.addEventListener('loadedmetadata', () => { $('#pDur').textContent = fmtTime(vid.duration); });
+vid.addEventListener('timeupdate', () => {
+  if(!P.dragging && vid.duration){
+    const p = vid.currentTime / vid.duration;
+    seek.value = p * 1000; seek.style.setProperty('--p', p * 100 + '%');
+    $('#pTime').textContent = fmtTime(vid.currentTime);
+  }
+  const now = Date.now(); if(now - P.lastSave > 5000){ P.lastSave = now; savePos(); }
+});
+vid.addEventListener('ended', () => {
+  savePos();
+  if(P.item?.type === 'series' && P.idx < P.list.length - 1){ toast('Next episode ▶'); goEp(P.idx + 1); }
+  else showUI();
+});
+vid.addEventListener('error', () => {
+  if(!vid.getAttribute('src')) return;
+  showMsg(new Error("This browser can't play this video's format. MP4 (H.264) files work best."));
+});
+seek.addEventListener('input', () => {
+  P.dragging = true; seek.style.setProperty('--p', seek.value / 10 + '%');
+  if(vid.duration) $('#pTime').textContent = fmtTime(seek.value / 1000 * vid.duration);
+});
+seek.addEventListener('change', () => {
+  if(vid.duration) vid.currentTime = seek.value / 1000 * vid.duration;
+  P.dragging = false;
+});
+
+/* Episodes panel */
+const epOpen = () => $('#epPanel').classList.contains('open');
+function closeEp(){ $('#epPanel').classList.remove('open'); }
+$('#epClose').onclick = () => { closeEp(); showUI(); };
+$('#pEps').onclick = () => {
+  drawEpPanel(); $('#epPanel').classList.add('open'); clearTimeout(P.hideT);
+  $('#epList .cur')?.scrollIntoView({block: 'center'});
+};
+function drawEpPanel(){
+  if(P.item?.type !== 'series') return;
+  const remaining = P.list.length - P.idx - 1;
+  $('#epHead').textContent = remaining ? `${remaining} remaining episode${remaining === 1 ? '' : 's'}` : 'Last episode';
+  const row = (e, i) => `<button class="pe ${i === P.idx ? 'cur' : i < P.idx ? 'past' : ''}" data-i="${i}">
+      <span class="n">E${i+1}</span><span class="grow ellip">${esc(e.name)}<small>${i === P.idx ? 'Now playing' : fmtSize(e.size)}</small></span></button>`;
+  let h = '';
+  P.list.forEach((e, i) => {
+    if(i === P.idx) h += `<div class="sect">Now playing</div>`;
+    if(i === P.idx + 1) h += `<div class="sect">Up next</div>`;
+    if(i === 0 && P.idx > 0) h += `<div class="sect">Watched</div>`;
+    h += row(e, i);
+  });
+  $('#epList').innerHTML = h;
+}
+$('#epList').onclick = e => { const b = e.target.closest('.pe'); if(b) goEp(+b.dataset.i); };
+
+/* Lock: hides every button; a tap only shows "Hold to unlock" */
+$('#pLock').onclick = () => {
+  P.locked = true; hideUI(); closeEp();
+  player.classList.add('locked'); flashUnlock();
+};
+function flashUnlock(){
+  player.classList.add('showUnlock'); clearTimeout(P.unlockT);
+  P.unlockT = setTimeout(() => player.classList.remove('showUnlock'), 2500);
+}
+function unlock(silent){
+  P.locked = false; clearTimeout(P.holdT); clearTimeout(P.unlockT);
+  player.classList.remove('locked', 'showUnlock'); $('#pUnlock').classList.remove('holding');
+  if(!silent) showUI();
+}
+const ub = $('#pUnlock');
+ub.addEventListener('pointerdown', e => {
+  e.preventDefault(); clearTimeout(P.unlockT); ub.classList.add('holding');
+  P.holdT = setTimeout(() => unlock(), 1000);
+});
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => ub.addEventListener(ev, () => {
+  if(!P.locked) return;
+  clearTimeout(P.holdT); ub.classList.remove('holding'); flashUnlock();
+}));
+
+/* keyboard (computer) */
+document.addEventListener('keydown', e => {
+  if(player.hidden || P.locked || e.target.tagName === 'INPUT' && e.target !== seek) return;
+  if(e.key === ' ' || e.key === 'k'){ e.preventDefault(); togglePlay(); }
+  else if(e.key === 'ArrowRight'){ vid.currentTime += 10; showUI(); }
+  else if(e.key === 'ArrowLeft'){ vid.currentTime -= 10; showUI(); }
+  else if(e.key === 'f'){ $('#pFs').click(); }
+  else if(e.key === 'n'){ goEp(P.idx + 1); }
+});
+window.addEventListener('pagehide', savePos);
+
+route();
+</script>
+</body>
+</html>
